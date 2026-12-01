@@ -35,7 +35,7 @@ antigravity-setup/
 To clone and install the complete environment on a new machine:
 
 ```bash
-git clone --recurse-submodules git@github.com:rdespres87/antigravity-setup.git ~/Projets/antigravity-setup
+git clone --recurse-submodules https://github.com/rdespres87/antigravity-setup.git ~/Projets/antigravity-setup
 cd ~/Projets/antigravity-setup
 ./install.sh
 ```
@@ -93,9 +93,12 @@ Checks performed:
 | Component | Required For | Recommended Setup |
 | :--- | :--- | :--- |
 | **Git & Python 3.10+** | Base orchestration | Standard system packages |
-| **LM Studio** | Tier 1 local offloading (0 cloud tokens) | Listening on port `1234`, model: `qwen/qwen3.6-35b-a3b` |
+| **LM Studio** | Tier 1 local offloading (0 cloud tokens) | Listening on port `1234`, `qwen/qwen3.6-35b-a3b` with **`n_ctx >= 32768`** & **Flash Attention** enabled |
 | **Headroom** | Upstream context compression | Listening on port `8787`, CLI in `PATH` or `~/.local/bin/headroom` |
 | **Google Antigravity** | Agentic IDE & execution harness | Configuration directory at `~/.gemini/` |
+
+> [!NOTE]
+> **0 Cloud Quota Fallback**: `tiered-router` offloads mechanical coding and Phase 3 audits to LM Studio, while the main orchestrator runs in the cloud. If cloud quota reaches `0%`, switch to a local CLI client (e.g., OpenCode / Aider) pointed at LM Studio (`http://127.0.0.1:1234/v1`).
 
 ---
 

@@ -144,23 +144,35 @@ HEADROOM_BIN="$(command -v headroom || echo "${HOME}/.local/bin/headroom")"
 TIERED_ROUTER_SCRIPT="${REPO_DIR}/submodules/antigravity-tiered-router/server/tiered_router_mcp.py"
 
 if [ "${DRY_RUN}" = false ]; then
-    python3 - <<EOF
+    if [ -f "${MCP_CONFIG}" ]; then
+        cp "${MCP_CONFIG}" "${MCP_CONFIG}.bak"
+        echo -e "  [${GREEN}BACKUP${RESET}] Saved ${MCP_CONFIG}.bak"
+    fi
+
+    MCP_CONFIG="${MCP_CONFIG}" \
+    TIERED_ROUTER_SCRIPT="${TIERED_ROUTER_SCRIPT}" \
+    HEADROOM_BIN="${HEADROOM_BIN}" \
+    python3 - <<'EOF'
 import json
 import os
+import sys
 
-mcp_path = "${MCP_CONFIG}"
-tiered_script = "${TIERED_ROUTER_SCRIPT}"
-headroom_bin = "${HEADROOM_BIN}"
+mcp_path = os.environ["MCP_CONFIG"]
+tiered_script = os.environ["TIERED_ROUTER_SCRIPT"]
+headroom_bin = os.environ["HEADROOM_BIN"]
 
 data = {"mcpServers": {}}
 if os.path.exists(mcp_path):
     try:
         with open(mcp_path, "r", encoding="utf-8") as f:
             data = json.load(f)
-            if "mcpServers" not in data:
+            if not isinstance(data, dict):
+                raise ValueError("Root JSON value must be an object")
+            if "mcpServers" not in data or not isinstance(data["mcpServers"], dict):
                 data["mcpServers"] = {}
     except Exception as e:
-        print(f"Warning: Could not parse existing {mcp_path}: {e}. Creating new configuration.")
+        print(f"Error: Could not parse existing {mcp_path}: {e}. Aborting to avoid overwriting config (backup saved at {mcp_path}.bak).", file=sys.stderr)
+        sys.exit(1)
 
 # Configure tiered-router (always point to active setup submodule)
 data["mcpServers"]["tiered-router"] = {

@@ -105,9 +105,9 @@ done
 # 3. MCP Configuration Check
 log_header "3. MCP Server Configuration"
 if [ -f "${MCP_CONFIG}" ]; then
-    if python3 -c "import json; json.load(open('${MCP_CONFIG}'))" 2>/dev/null; then
-        has_tiered=$(python3 -c "import json; cfg=json.load(open('${MCP_CONFIG}')); print('tiered-router' in cfg.get('mcpServers', {}))" 2>/dev/null || echo "False")
-        has_headroom=$(python3 -c "import json; cfg=json.load(open('${MCP_CONFIG}')); print('headroom' in cfg.get('mcpServers', {}))" 2>/dev/null || echo "False")
+    if python3 -c "import json, sys; json.load(open(sys.argv[1], encoding='utf-8'))" "${MCP_CONFIG}" 2>/dev/null; then
+        has_tiered=$(python3 -c "import json, sys; cfg=json.load(open(sys.argv[1], encoding='utf-8')); print('tiered-router' in cfg.get('mcpServers', {}))" "${MCP_CONFIG}" 2>/dev/null || echo "False")
+        has_headroom=$(python3 -c "import json, sys; cfg=json.load(open(sys.argv[1], encoding='utf-8')); print('headroom' in cfg.get('mcpServers', {}))" "${MCP_CONFIG}" 2>/dev/null || echo "False")
 
         if [ "${has_tiered}" = "True" ]; then
             check_ok "tiered-router MCP server registered in mcp_config.json"
@@ -133,6 +133,7 @@ LMSTUDIO_HOST="http://127.0.0.1:1234"
 if curl -s -m 2 "${LMSTUDIO_HOST}/v1/models" >/dev/null 2>&1; then
     models=$(curl -s -m 2 "${LMSTUDIO_HOST}/v1/models" | python3 -c "import sys, json; data=json.load(sys.stdin); print(', '.join([m.get('id', '') for m in data.get('data', [])]))" 2>/dev/null || echo "running")
     check_ok "LM Studio active at ${LMSTUDIO_HOST} (Loaded: ${models})"
+    echo -e "  [${CYAN}INFO${RESET}] Ensure n_ctx >= 32768 and Flash Attention are enabled in LM Studio for 8-axis audits."
 else
     check_warn "LM Studio offline or not listening on port 1234 (Local Tier 1 offline fallback inactive)"
 fi

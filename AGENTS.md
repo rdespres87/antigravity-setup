@@ -10,9 +10,9 @@ Welcome to the **antigravity-setup** workspace.
 ## 1. Domain & Workspace Architecture
 
 Before working on the codebase, review the domain-specific documentation:
-1. [`docs/agent/SESSION_STATE.md`](file:///Users/rdespres/Projets/antigravity-setup/docs/agent/SESSION_STATE.md) — Current verified state of the workspace and toolchain status.
-2. [`docs/agent/HANDOFF.md`](file:///Users/rdespres/Projets/antigravity-setup/docs/agent/HANDOFF.md) — Next tasks and context left by previous sessions.
-3. [`docs/agent/TASKS.md`](file:///Users/rdespres/Projets/antigravity-setup/docs/agent/TASKS.md) — Milestone roadmap and backlog.
+1. [`docs/agent/SESSION_STATE.md`](docs/agent/SESSION_STATE.md) — Current verified state of the workspace and toolchain status.
+2. [`docs/agent/HANDOFF.md`](docs/agent/HANDOFF.md) — Next tasks and context left by previous sessions.
+3. [`docs/agent/TASKS.md`](docs/agent/TASKS.md) — Milestone roadmap and backlog.
 
 ---
 
