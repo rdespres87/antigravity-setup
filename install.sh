@@ -134,6 +134,7 @@ create_symlink "${REPO_DIR}/submodules/antigravity-efficiency-router" "${PLUGINS
 
 # Skills
 create_symlink "${REPO_DIR}/submodules/antigravity-skills/skills/grill-orchestrator" "${SKILLS_DIR}/grill-orchestrator"
+create_symlink "${REPO_DIR}/submodules/antigravity-skills/skills/maturity-audit" "${SKILLS_DIR}/maturity-audit"
 create_symlink "${REPO_DIR}/submodules/antigravity-skills/skills/merciless-local-audit" "${SKILLS_DIR}/merciless-local-audit"
 create_symlink "${REPO_DIR}/submodules/antigravity-skills/skills/project-scaffold" "${SKILLS_DIR}/project-scaffold"
 
@@ -198,6 +199,7 @@ else:
 
 with open(mcp_path, "w", encoding="utf-8") as f:
     json.dump(data, f, indent=2)
+os.chmod(mcp_path, 0o600)
 print("  [OK] MCP configuration updated successfully.")
 EOF
 else

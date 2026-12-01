@@ -75,6 +75,7 @@ links=(
     "${CONFIG_DIR}/plugins/tiered-router:${REPO_DIR}/submodules/antigravity-tiered-router"
     "${CONFIG_DIR}/plugins/efficiency-router:${REPO_DIR}/submodules/antigravity-efficiency-router"
     "${CONFIG_DIR}/skills/grill-orchestrator:${REPO_DIR}/submodules/antigravity-skills/skills/grill-orchestrator"
+    "${CONFIG_DIR}/skills/maturity-audit:${REPO_DIR}/submodules/antigravity-skills/skills/maturity-audit"
     "${CONFIG_DIR}/skills/merciless-local-audit:${REPO_DIR}/submodules/antigravity-skills/skills/merciless-local-audit"
     "${CONFIG_DIR}/skills/project-scaffold:${REPO_DIR}/submodules/antigravity-skills/skills/project-scaffold"
 )
@@ -86,14 +87,18 @@ for link_def in "${links[@]}"; do
 
     if [ -L "${link_path}" ]; then
         actual_target="$(readlink "${link_path}")"
-        # Resolve symlink to absolute path if relative
-        if [[ "${actual_target}" != /* ]]; then
-            actual_target="$(cd "$(dirname "${link_path}")" && cd "${actual_target}" && pwd)"
-        fi
-        if [ -e "${link_path}" ]; then
-            check_ok "${link_name} -> ${actual_target}"
-        else
+        if [ ! -e "${link_path}" ]; then
             check_fail "${link_name} -> broken symlink pointing to ${actual_target}"
+        else
+            # Resolve symlink to absolute path if relative
+            if [[ "${actual_target}" != /* ]]; then
+                actual_target="$(cd "$(dirname "${link_path}")" && cd "${actual_target}" && pwd)"
+            fi
+            if [ "${actual_target}" != "${expected_target}" ]; then
+                check_warn "${link_name} -> ${actual_target} (expected ${expected_target}; run ./install.sh --links-only)"
+            else
+                check_ok "${link_name} -> ${actual_target}"
+            fi
         fi
     elif [ -d "${link_path}" ]; then
         check_warn "${link_name} is a physical directory (not a symlink to setup repository)"
@@ -110,7 +115,13 @@ if [ -f "${MCP_CONFIG}" ]; then
         has_headroom=$(python3 -c "import json, sys; cfg=json.load(open(sys.argv[1], encoding='utf-8')); print('headroom' in cfg.get('mcpServers', {}))" "${MCP_CONFIG}" 2>/dev/null || echo "False")
 
         if [ "${has_tiered}" = "True" ]; then
-            check_ok "tiered-router MCP server registered in mcp_config.json"
+            expected_tiered="${REPO_DIR}/submodules/antigravity-tiered-router/server/tiered_router_mcp.py"
+            actual_tiered=$(python3 -c "import json, sys; cfg=json.load(open(sys.argv[1], encoding='utf-8')); args=cfg.get('mcpServers', {}).get('tiered-router', {}).get('args', []); print(args[0] if args else '')" "${MCP_CONFIG}" 2>/dev/null || echo "")
+            if [ "${actual_tiered}" = "${expected_tiered}" ]; then
+                check_ok "tiered-router MCP server registered and pointing to setup submodule"
+            else
+                check_warn "tiered-router MCP points to ${actual_tiered} (expected ${expected_tiered}; run ./install.sh --links-only)"
+            fi
         else
             check_warn "tiered-router MCP server missing from mcp_config.json"
         fi
