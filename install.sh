@@ -206,8 +206,20 @@ else
     echo "  [DRY-RUN] Would update ${MCP_CONFIG} with tiered-router and headroom entries."
 fi
 
-# 6. Post-Installation Diagnostic
-echo -e "\n${BOLD}6. Running environment healthcheck...${RESET}"
+# 6. Git Pre-Push Hook
+echo -e "\n${BOLD}6. Installing Git pre-push validation hook...${RESET}"
+if [ -d "${REPO_DIR}/.git/hooks" ]; then
+    if [ "${DRY_RUN}" = false ]; then
+        chmod +x "${REPO_DIR}/scripts/git-pre-push.sh"
+        ln -sfn "${REPO_DIR}/scripts/git-pre-push.sh" "${REPO_DIR}/.git/hooks/pre-push"
+        echo "  [OK] .git/hooks/pre-push -> ${REPO_DIR}/scripts/git-pre-push.sh"
+    else
+        echo "  [DRY-RUN] Would link .git/hooks/pre-push -> ${REPO_DIR}/scripts/git-pre-push.sh"
+    fi
+fi
+
+# 7. Post-Installation Diagnostic
+echo -e "\n${BOLD}7. Running environment healthcheck...${RESET}"
 if [ "${DRY_RUN}" = false ]; then
     "${REPO_DIR}/healthcheck.sh"
 else

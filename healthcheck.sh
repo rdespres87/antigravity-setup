@@ -142,8 +142,20 @@ fi
 log_header "4. LM Studio & Offline Model Status (Tier 1 Local Router)"
 LMSTUDIO_HOST="http://127.0.0.1:1234"
 if curl -s -m 2 "${LMSTUDIO_HOST}/v1/models" >/dev/null 2>&1; then
-    models=$(curl -s -m 2 "${LMSTUDIO_HOST}/v1/models" | python3 -c "import sys, json; data=json.load(sys.stdin); print(', '.join([m.get('id', '') for m in data.get('data', [])]))" 2>/dev/null || echo "running")
-    check_ok "LM Studio active at ${LMSTUDIO_HOST} (Loaded: ${models})"
+    v0_json=$(curl -s -m 2 "${LMSTUDIO_HOST}/api/v0/models" 2>/dev/null || true)
+    if [ -n "${v0_json}" ] && echo "${v0_json}" | python3 -c "import sys, json; d=json.load(sys.stdin); sys.exit(0 if isinstance(d.get('data'), list) else 1)" 2>/dev/null; then
+        loaded_models=$(echo "${v0_json}" | python3 -c "import sys, json; d=json.load(sys.stdin); print(', '.join([m.get('id', '') for m in d.get('data', []) if m.get('state') == 'loaded' and m.get('type') != 'embeddings']))" 2>/dev/null || echo "")
+        if [ -n "${loaded_models}" ]; then
+            check_ok "LM Studio active at ${LMSTUDIO_HOST} (Loaded in VRAM: ${loaded_models})"
+            echo "${loaded_models}" | grep -qi "splash" && check_ok "Maker 27B (splash) loaded in VRAM" || check_warn "Maker 27B (splash) not loaded in VRAM"
+            echo "${loaded_models}" | grep -qiE "35b|a3b" && check_ok "Inquisitor 35B (35b/a3b) loaded in VRAM" || check_warn "Inquisitor 35B (35b/a3b) not loaded in VRAM"
+        else
+            check_warn "LM Studio active at ${LMSTUDIO_HOST} but 0 LLM models loaded in VRAM"
+        fi
+    else
+        models=$(curl -s -m 2 "${LMSTUDIO_HOST}/v1/models" | python3 -c "import sys, json; data=json.load(sys.stdin); print(', '.join([m.get('id', '') for m in data.get('data', [])]))" 2>/dev/null || echo "running")
+        check_ok "LM Studio active at ${LMSTUDIO_HOST} (Available: ${models})"
+    fi
     echo -e "  [${CYAN}INFO${RESET}] Ensure n_ctx >= 32768 and Flash Attention are enabled in LM Studio for 8-axis audits."
 else
     check_warn "LM Studio offline or not listening on port 1234 (Local Tier 1 offline fallback inactive)"
